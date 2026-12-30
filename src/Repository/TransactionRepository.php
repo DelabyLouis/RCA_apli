@@ -88,7 +88,16 @@ class TransactionRepository extends ServiceEntityRepository
             ->getQuery()
             ->getSingleScalarResult();
         
-        return (float) (($resultNormal ?? 0) - ($resultLivret ?? 0));
+        $normal = (float) ($resultNormal ?? 0);
+        $livret = (float) ($resultLivret ?? 0);
+        $solde = $normal - $livret;
+        
+        error_log("[calculateSoldeCompteCourantByExercice] ExerciceId={$exerciceId}");
+        error_log("[calculateSoldeCompteCourantByExercice] SUM(compte_courant)={$normal}");
+        error_log("[calculateSoldeCompteCourantByExercice] SUM(livret)={$livret}");
+        error_log("[calculateSoldeCompteCourantByExercice] Solde final={$solde}");
+        
+        return $solde;
     }
 
     /**
