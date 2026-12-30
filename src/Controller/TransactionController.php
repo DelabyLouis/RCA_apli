@@ -198,7 +198,8 @@ final class TransactionController extends AbstractController
         // exécution encapsulée pour capturer les erreurs DQL/SQL en cas de 500
         try {
             $transactions = $queryBuilder
-                ->orderBy('t.date_transaction', 'ASC')
+                ->orderBy('t.exercice', 'ASC')
+                ->addOrderBy('t.date_transaction', 'ASC')
                 ->addOrderBy('t.id_transaction', 'ASC')
                 ->getQuery()
                 ->getResult();
