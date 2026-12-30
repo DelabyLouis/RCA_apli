@@ -65,6 +65,11 @@ final class TransactionController extends AbstractController
             $exercicePrecedent = $exerciceRepository->findPreviousExercice($exerciceFilter);
             if ($exercicePrecedent) {
                 $soldePrecedent = $transactionRepository->calculateSoldeCompteCourantByExercice($exercicePrecedent->getIdExercice());
+                error_log("[DEBUG] Exercice courant: {$exerciceFilter->getIdExercice()} ({$exerciceFilter->getLibelle()})");
+                error_log("[DEBUG] Exercice précédent: {$exercicePrecedent->getIdExercice()} ({$exercicePrecedent->getLibelle()})");
+                error_log("[DEBUG] Solde précédent calculé: {$soldePrecedent}");
+            } else {
+                error_log("[DEBUG] Exercice courant: {$exerciceFilter->getIdExercice()} ({$exerciceFilter->getLibelle()}) - AUCUN exercice précédent trouvé");
             }
         }
         
