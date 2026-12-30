@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use App\Entity\Exercice;
 use App\Entity\Transaction;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -68,22 +69,34 @@ class TransactionRepository extends ServiceEntityRepository
      */
     public function calculateSoldeCompteCourantByExercice(int $exerciceId): float
     {
-        // Transactions normales (compte courant) de cet exercice
+        // Récupérer l'exercice pour obtenir son numero_ordre
+        $em = $this->getEntityManager();
+        $exercice = $em->getRepository(Exercice::class)->find($exerciceId);
+        
+        if (!$exercice) {
+            error_log("[calculateSoldeCompteCourantByExercice] Exercice {$exerciceId} not found!");
+            return 0;
+        }
+        
+        // Transactions normales (compte courant) DE TOUS LES EXERCICES jusqu'à celui-ci (inclus)
+        // Utilise numero_ordre pour le cumul
         $resultNormal = $this->createQueryBuilder('t')
             ->select('SUM(t.montant)')
-            ->where('t.exercice = :exerciceId')
+            ->innerJoin('t.exercice', 'e')
+            ->where('e.numero_ordre <= :numeroOrdre')
             ->andWhere('t.type_compte != :livret OR t.type_compte IS NULL')
-            ->setParameter('exerciceId', $exerciceId)
+            ->setParameter('numeroOrdre', $exercice->getNumeroOrdre())
             ->setParameter('livret', 'livret')
             ->getQuery()
             ->getSingleScalarResult();
         
-        // Transactions livret de cet exercice (inversées pour le point de vue du compte courant)
+        // Transactions livret (inversées pour le point de vue du compte courant)
         $resultLivret = $this->createQueryBuilder('t')
             ->select('SUM(t.montant)')
-            ->where('t.exercice = :exerciceId')
+            ->innerJoin('t.exercice', 'e')
+            ->where('e.numero_ordre <= :numeroOrdre')
             ->andWhere('t.type_compte = :livret')
-            ->setParameter('exerciceId', $exerciceId)
+            ->setParameter('numeroOrdre', $exercice->getNumeroOrdre())
             ->setParameter('livret', 'livret')
             ->getQuery()
             ->getSingleScalarResult();
@@ -92,10 +105,10 @@ class TransactionRepository extends ServiceEntityRepository
         $livret = (float) ($resultLivret ?? 0);
         $solde = $normal - $livret;
         
-        error_log("[calculateSoldeCompteCourantByExercice] ExerciceId={$exerciceId}");
-        error_log("[calculateSoldeCompteCourantByExercice] SUM(compte_courant)={$normal}");
-        error_log("[calculateSoldeCompteCourantByExercice] SUM(livret)={$livret}");
-        error_log("[calculateSoldeCompteCourantByExercice] Solde final={$solde}");
+        error_log("[calculateSoldeCompteCourantByExercice] ExerciceId={$exerciceId}, NumeroOrdre={$exercice->getNumeroOrdre()}");
+        error_log("[calculateSoldeCompteCourantByExercice] SUM Cumulé compte_courant={$normal}");
+        error_log("[calculateSoldeCompteCourantByExercice] SUM Cumulé livret={$livret}");
+        error_log("[calculateSoldeCompteCourantByExercice] Solde cumulatif final={$solde}");
         
         return $solde;
     }
