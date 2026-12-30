@@ -63,6 +63,35 @@ class TransactionRepository extends ServiceEntityRepository
     }
 
     /**
+     * Calcule le solde du compte courant pour un exercice spécifique
+     * Avec les transactions livret inversées (même logique que l'affichage)
+     */
+    public function calculateSoldeCompteCourantByExercice(int $exerciceId): float
+    {
+        // Transactions normales (compte courant) de cet exercice
+        $resultNormal = $this->createQueryBuilder('t')
+            ->select('SUM(t.montant)')
+            ->where('t.exercice = :exerciceId')
+            ->andWhere('t.type_compte != :livret OR t.type_compte IS NULL')
+            ->setParameter('exerciceId', $exerciceId)
+            ->setParameter('livret', 'livret')
+            ->getQuery()
+            ->getSingleScalarResult();
+        
+        // Transactions livret de cet exercice (inversées pour le point de vue du compte courant)
+        $resultLivret = $this->createQueryBuilder('t')
+            ->select('SUM(t.montant)')
+            ->where('t.exercice = :exerciceId')
+            ->andWhere('t.type_compte = :livret')
+            ->setParameter('exerciceId', $exerciceId)
+            ->setParameter('livret', 'livret')
+            ->getQuery()
+            ->getSingleScalarResult();
+        
+        return (float) (($resultNormal ?? 0) - ($resultLivret ?? 0));
+    }
+
+    /**
      * Calcule le solde total d'un exercice
      */
     public function calculateSoldeByExercice(int $exerciceId): float

@@ -64,7 +64,7 @@ final class TransactionController extends AbstractController
         if ($exerciceFilter) {
             $exercicePrecedent = $exerciceRepository->findPreviousExercice($exerciceFilter);
             if ($exercicePrecedent) {
-                $soldePrecedent = $transactionRepository->calculateSoldeByExercice($exercicePrecedent->getIdExercice());
+                $soldePrecedent = $transactionRepository->calculateSoldeCompteCourantByExercice($exercicePrecedent->getIdExercice());
             }
         }
         
